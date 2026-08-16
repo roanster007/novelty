@@ -1,0 +1,14 @@
+{
+  "compilerOptions": {
+    "composite": true,
+    "skipLibCheck": true,
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "allowSyntheticDefaultImports": true,
+    "strict": true,
+    "target": "ES2022",
+    "noEmit": true,
+    "types": ["node"]
+  },
+  "include": ["electron", "src/types/bridge.ts", "vite.config.ts"]
+}
