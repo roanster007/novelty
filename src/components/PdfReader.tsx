@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { FileText, FolderOpen, MessageCircle } from 'lucide-react'
+import { FileText, FolderOpen } from 'lucide-react'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
+import { ChatPanel } from './ChatPanel'
 import { PdfPage } from './PdfPage'
 import { ZoomControls, clampZoom } from './ZoomControls'
 
@@ -78,10 +79,7 @@ export function PdfReader({ document, fileName, pickerError, onOpen }: PdfReader
         <ZoomControls zoom={zoom} onChange={(value) => setZoom(clampZoom(value))} />
       </section>
 
-      <aside className="chat-placeholder" aria-label="Conversation panel">
-        <MessageCircle size={20} />
-        <span>Conversation</span>
-      </aside>
+      <ChatPanel />
     </main>
   )
 }
