@@ -39,11 +39,11 @@ describe('PdfPage', () => {
     const getPage = vi.fn().mockResolvedValueOnce(first.page).mockResolvedValueOnce(second.page)
     const document = { getPage } as unknown as PDFDocumentProxy
     const { rerender } = render(
-      <PdfPage document={document} pageNumber={1} scale={1} onError={vi.fn()} />,
+      <PdfPage document={document} pageNumber={1} scale={1} shouldRender onError={vi.fn()} />,
     )
 
     await waitFor(() => expect(first.render).toHaveBeenCalledOnce())
-    rerender(<PdfPage document={document} pageNumber={1} scale={1.25} onError={vi.fn()} />)
+    rerender(<PdfPage document={document} pageNumber={1} scale={1.25} shouldRender onError={vi.fn()} />)
 
     expect(first.cancel).toHaveBeenCalledOnce()
     expect(textLayerMocks.cancel).toHaveBeenCalledOnce()
@@ -54,8 +54,20 @@ describe('PdfPage', () => {
     const failure = pageWithRender(Promise.reject(new Error('canvas failed')))
     const onError = vi.fn()
     const document = { getPage: vi.fn().mockResolvedValue(failure.page) } as unknown as PDFDocumentProxy
-    render(<PdfPage document={document} pageNumber={4} scale={1} onError={onError} />)
+    render(<PdfPage document={document} pageNumber={4} scale={1} shouldRender onError={onError} />)
 
     await waitFor(() => expect(onError).toHaveBeenCalledWith('Page 4 could not be rendered.'))
+  })
+
+  it('does not allocate a canvas for pages outside the render window', () => {
+    const getPage = vi.fn()
+    const document = { getPage } as unknown as PDFDocumentProxy
+    const { container } = render(
+      <PdfPage document={document} pageNumber={20} scale={1} shouldRender={false} onError={vi.fn()} />,
+    )
+
+    expect(getPage).not.toHaveBeenCalled()
+    expect(container.querySelector('canvas')).toHaveAttribute('width', '0')
+    expect(container.querySelector('.page-placeholder')).toBeInTheDocument()
   })
 })

@@ -1,4 +1,4 @@
-import { findMostVisiblePage } from './PdfReader'
+import { findMostVisiblePage, shouldRenderPage } from './PdfReader'
 
 vi.mock('pdfjs-dist', () => ({ TextLayer: class {} }))
 
@@ -15,5 +15,14 @@ describe('findMostVisiblePage', () => {
 
   it('keeps the previous page when nothing is visible', () => {
     expect(findMostVisiblePage([entry(4, 0, false)], 3)).toBe(3)
+  })
+})
+
+describe('shouldRenderPage', () => {
+  it('keeps canvas work bounded to the current page and its neighbors', () => {
+    expect(Array.from({ length: 269 }, (_, index) => index + 1).filter((page) => shouldRenderPage(page, 140))).toEqual([
+      138, 139, 140, 141, 142,
+    ])
+    expect([1, 2, 3, 4].filter((page) => shouldRenderPage(page, 1))).toEqual([1, 2, 3])
   })
 })

@@ -19,6 +19,10 @@ export function findMostVisiblePage(entries: IntersectionObserverEntry[], fallba
   return Number((visible[0].target as HTMLElement).dataset.pageNumber) || fallback
 }
 
+export function shouldRenderPage(pageNumber: number, currentPage: number, buffer = 2) {
+  return Math.abs(pageNumber - currentPage) <= buffer
+}
+
 export function PdfReader({ document, fileName, pickerError, onOpen }: PdfReaderProps) {
   const [zoom, setZoom] = useState(1)
   const [currentPage, setCurrentPage] = useState(1)
@@ -70,6 +74,7 @@ export function PdfReader({ document, fileName, pickerError, onOpen }: PdfReader
                 document={document}
                 pageNumber={pageNumber}
                 scale={zoom}
+                shouldRender={shouldRenderPage(pageNumber, currentPage)}
                 onError={setRenderError}
               />
             ))}

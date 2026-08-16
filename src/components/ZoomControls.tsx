@@ -16,6 +16,7 @@ interface ZoomControlsProps {
 export function ZoomControls({ zoom, onChange }: ZoomControlsProps) {
   return (
     <div className="zoom-controls" aria-label="Zoom controls">
+      <span className="zoom-label">Zoom</span>
       <button aria-label="Zoom out" disabled={zoom <= MIN_ZOOM} onClick={() => onChange(zoom - ZOOM_STEP)}>
         <Minus size={16} />
       </button>

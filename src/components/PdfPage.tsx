@@ -5,15 +5,20 @@ interface PdfPageProps {
   document: PDFDocumentProxy
   pageNumber: number
   scale: number
+  shouldRender: boolean
   onError(message: string): void
 }
 
-export function PdfPage({ document, pageNumber, scale, onError }: PdfPageProps) {
+const DEFAULT_PAGE_SIZE = { width: 595, height: 842 }
+
+export function PdfPage({ document, pageNumber, scale, shouldRender, onError }: PdfPageProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const textLayerRef = useRef<HTMLDivElement>(null)
-  const [size, setSize] = useState({ width: 612, height: 792 })
+  const [baseSize, setBaseSize] = useState(DEFAULT_PAGE_SIZE)
 
   useEffect(() => {
+    if (!shouldRender) return
+
     let active = true
     let renderTask: RenderTask | null = null
     let textLayer: TextLayer | null = null
@@ -25,7 +30,7 @@ export function PdfPage({ document, pageNumber, scale, onError }: PdfPageProps) 
         const viewport = page.getViewport({ scale })
         const outputScale = Math.min(window.devicePixelRatio || 1, 2)
         const canvas = canvasRef.current
-        setSize({ width: viewport.width, height: viewport.height })
+        setBaseSize({ width: viewport.width / scale, height: viewport.height / scale })
         canvas.width = Math.floor(viewport.width * outputScale)
         canvas.height = Math.floor(viewport.height * outputScale)
         canvas.style.width = `${viewport.width}px`
@@ -53,18 +58,24 @@ export function PdfPage({ document, pageNumber, scale, onError }: PdfPageProps) 
       active = false
       renderTask?.cancel()
       textLayer?.cancel()
+      if (canvasRef.current) {
+        canvasRef.current.width = 0
+        canvasRef.current.height = 0
+      }
+      textLayerRef.current?.replaceChildren()
     }
-  }, [document, onError, pageNumber, scale])
+  }, [document, onError, pageNumber, scale, shouldRender])
 
   return (
     <article
       className="pdf-page"
       data-page-number={pageNumber}
       aria-label={`Page ${pageNumber}`}
-      style={{ width: size.width, height: size.height }}
+      style={{ width: baseSize.width * scale, height: baseSize.height * scale }}
     >
-      <canvas ref={canvasRef} />
+      <canvas ref={canvasRef} width={shouldRender ? undefined : 0} height={shouldRender ? undefined : 0} />
       <div ref={textLayerRef} className="text-layer" />
+      {!shouldRender && <span className="page-placeholder" aria-hidden="true" />}
       <span className="page-number">{pageNumber}</span>
     </article>
   )
