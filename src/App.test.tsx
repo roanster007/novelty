@@ -27,6 +27,9 @@ function bridge(openPdf: NoveltyBridge['openPdf']): NoveltyBridge {
     getModelSettings: vi.fn().mockResolvedValue(null),
     saveModelSettings: vi.fn(),
     clearModelSettings: vi.fn(),
+    listContexts: vi.fn().mockResolvedValue([]),
+    createContext: vi.fn(),
+    mergeContext: vi.fn(),
   }
 }
 

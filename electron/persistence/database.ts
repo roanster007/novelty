@@ -1,15 +1,15 @@
 import { Level } from 'level'
 import type { AbstractBatchOperation } from 'abstract-level'
 
-export type DatabaseValue = Record<string, unknown> | number | string | boolean
+export type DatabaseValue = unknown
 export type DatabaseBatchOperation = AbstractBatchOperation<Level<string, DatabaseValue>, string, DatabaseValue>
 
 export interface KeyValueDatabase {
-  get<T extends DatabaseValue>(key: string): Promise<T | undefined>
+  get<T>(key: string): Promise<T | undefined>
   put(key: string, value: DatabaseValue): Promise<void>
   del(key: string): Promise<void>
   batch(operations: DatabaseBatchOperation[]): Promise<void>
-  entries<T extends DatabaseValue>(prefix: string): Promise<Array<[string, T]>>
+  entries<T>(prefix: string): Promise<Array<[string, T]>>
   close(): Promise<void>
 }
 
@@ -20,7 +20,7 @@ export class NoveltyDatabase implements KeyValueDatabase {
     this.database = new Level(location, { valueEncoding: 'json' })
   }
 
-  async get<T extends DatabaseValue>(key: string) {
+  async get<T>(key: string) {
     try {
       return (await this.database.get(key)) as T
     } catch (error) {
@@ -41,7 +41,7 @@ export class NoveltyDatabase implements KeyValueDatabase {
     await this.database.batch(operations)
   }
 
-  async entries<T extends DatabaseValue>(prefix: string) {
+  async entries<T>(prefix: string) {
     const values: Array<[string, T]> = []
     for await (const [key, value] of this.database.iterator({
       gte: prefix,

@@ -10,5 +10,5 @@
     "noEmit": true,
     "types": ["node", "vitest/globals"]
   },
-  "include": ["electron", "src/types/bridge.ts", "src/types/models.ts", "vite.config.ts"]
+  "include": ["electron", "src/types/bridge.ts", "src/types/models.ts", "src/types/context.ts", "src/types/chat.ts", "src/services/prompt-manager.ts", "vite.config.ts"]
 }

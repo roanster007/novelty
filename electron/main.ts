@@ -4,11 +4,14 @@ import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 import { NoveltyDatabase } from './persistence/database'
 import { ModelSettingsStore } from './persistence/model-settings-store'
+import { AiTextGenerator } from './ai/text-generator'
+import { ContextManager } from './context/context-manager'
 
 const dirname = path.dirname(fileURLToPath(import.meta.url))
 const IPC_OPEN_PDF = 'novelty:open-pdf'
 let database: NoveltyDatabase | null = null
 let settingsStore: ModelSettingsStore | null = null
+let contextManager: ContextManager | null = null
 let isClosingDatabase = false
 
 function createWindow() {
@@ -76,10 +79,20 @@ ipcMain.handle('novelty:settings:clear', async () => {
   if (!settingsStore) throw new Error('Settings storage is not ready.')
   await settingsStore.clear()
 })
+ipcMain.handle('novelty:contexts:list', async (_event, docId) => contextManager?.list(docId) ?? [])
+ipcMain.handle('novelty:contexts:create', async (_event, input) => {
+  if (!contextManager) throw new Error('Context storage is not ready.')
+  return contextManager.createContext(input)
+})
+ipcMain.handle('novelty:contexts:merge', async (_event, input) => {
+  if (!contextManager) throw new Error('Context storage is not ready.')
+  return contextManager.mergeContext(input)
+})
 
 app.whenReady().then(() => {
   database = new NoveltyDatabase(path.join(app.getPath('userData'), 'novelty.leveldb'))
   settingsStore = new ModelSettingsStore(database, safeStorage)
+  contextManager = new ContextManager(database, new AiTextGenerator(settingsStore))
   createWindow()
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
