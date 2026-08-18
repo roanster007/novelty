@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { App } from './App'
+import type { NoveltyBridge } from './types/bridge'
 
 const getDocument = vi.fn()
 
@@ -20,13 +21,22 @@ function loadingTask(result: object | Error) {
   }
 }
 
+function bridge(openPdf: NoveltyBridge['openPdf']): NoveltyBridge {
+  return {
+    openPdf,
+    getModelSettings: vi.fn().mockResolvedValue(null),
+    saveModelSettings: vi.fn(),
+    clearModelSettings: vi.fn(),
+  }
+}
+
 describe('App PDF lifecycle', () => {
   beforeEach(() => {
     getDocument.mockReset()
   })
 
   it('stays on the dashboard when native selection is cancelled', async () => {
-    window.novelty = { openPdf: vi.fn().mockResolvedValue({ status: 'cancelled' }) }
+    window.novelty = bridge(vi.fn().mockResolvedValue({ status: 'cancelled' }))
     render(<App />)
 
     await userEvent.click(screen.getByRole('button', { name: /open pdf/i }))
@@ -38,11 +48,11 @@ describe('App PDF lifecycle', () => {
     const error = new Error('parser details')
     error.name = 'InvalidPDFException'
     getDocument.mockImplementationOnce(() => loadingTask(error))
-    window.novelty = {
-      openPdf: vi.fn().mockResolvedValue({
+    window.novelty = bridge(
+      vi.fn().mockResolvedValue({
         status: 'selected', file: { name: 'broken.pdf', data: new Uint8Array([1]) },
       }),
-    }
+    )
     render(<App />)
 
     await userEvent.click(screen.getByRole('button', { name: /open pdf/i }))
@@ -58,7 +68,7 @@ describe('App PDF lifecycle', () => {
       .fn()
       .mockResolvedValueOnce({ status: 'selected', file: { name: 'one.pdf', data: new Uint8Array([1]) } })
       .mockResolvedValueOnce({ status: 'selected', file: { name: 'two.pdf', data: new Uint8Array([2]) } })
-    window.novelty = { openPdf }
+    window.novelty = bridge(openPdf)
     render(<App />)
 
     await userEvent.click(screen.getByRole('button', { name: /open pdf/i }))

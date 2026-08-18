@@ -1,10 +1,15 @@
-import { app, BrowserWindow, dialog, ipcMain } from 'electron'
-import { readFile } from 'node:fs/promises'
+import { app, BrowserWindow, dialog, ipcMain, safeStorage } from 'electron'
+import { readFile, stat } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
+import { NoveltyDatabase } from './persistence/database'
+import { ModelSettingsStore } from './persistence/model-settings-store'
 
 const dirname = path.dirname(fileURLToPath(import.meta.url))
 const IPC_OPEN_PDF = 'novelty:open-pdf'
+let database: NoveltyDatabase | null = null
+let settingsStore: ModelSettingsStore | null = null
+let isClosingDatabase = false
 
 function createWindow() {
   const window = new BrowserWindow({
@@ -49,10 +54,10 @@ ipcMain.handle(IPC_OPEN_PDF, async () => {
     }
 
     const filePath = result.filePaths[0]
-    const data = await readFile(filePath)
+    const [data, fileStats] = await Promise.all([readFile(filePath), stat(filePath, { bigint: true })])
     return {
       status: 'selected' as const,
-      file: { name: path.basename(filePath), data: new Uint8Array(data) },
+      file: { name: path.basename(filePath), docId: fileStats.ino.toString(), data: new Uint8Array(data) },
     }
   } catch (error) {
     return {
@@ -62,11 +67,30 @@ ipcMain.handle(IPC_OPEN_PDF, async () => {
   }
 })
 
+ipcMain.handle('novelty:settings:get', async () => settingsStore?.get() ?? null)
+ipcMain.handle('novelty:settings:save', async (_event, input) => {
+  if (!settingsStore) throw new Error('Settings storage is not ready.')
+  return settingsStore.save(input)
+})
+ipcMain.handle('novelty:settings:clear', async () => {
+  if (!settingsStore) throw new Error('Settings storage is not ready.')
+  await settingsStore.clear()
+})
+
 app.whenReady().then(() => {
+  database = new NoveltyDatabase(path.join(app.getPath('userData'), 'novelty.leveldb'))
+  settingsStore = new ModelSettingsStore(database, safeStorage)
   createWindow()
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
   })
+})
+
+app.on('before-quit', (event) => {
+  if (!database || isClosingDatabase) return
+  event.preventDefault()
+  isClosingDatabase = true
+  void database.close().finally(() => app.quit())
 })
 
 app.on('window-all-closed', () => {

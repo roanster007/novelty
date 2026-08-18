@@ -13,6 +13,11 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@ai-sdk/anthropic": "^4.0.39",
+    "@ai-sdk/google": "^4.0.45",
+    "@ai-sdk/openai": "^4.0.42",
+    "ai": "^7.0.67",
+    "level": "^10.0.0",
     "lucide-react": "latest",
     "pdfjs-dist": "latest",
     "react": "latest",
