@@ -6,12 +6,15 @@ import { NoveltyDatabase } from './persistence/database'
 import { ModelSettingsStore } from './persistence/model-settings-store'
 import { AiTextGenerator } from './ai/text-generator'
 import { ContextManager } from './context/context-manager'
+import { ChatProcessor } from './chat/chat-processor'
+import { ChatRequestRegistry } from './chat/chat-request-registry'
 
 const dirname = path.dirname(fileURLToPath(import.meta.url))
 const IPC_OPEN_PDF = 'novelty:open-pdf'
 let database: NoveltyDatabase | null = null
 let settingsStore: ModelSettingsStore | null = null
 let contextManager: ContextManager | null = null
+let chatRequests: ChatRequestRegistry | null = null
 let isClosingDatabase = false
 
 function createWindow() {
@@ -29,6 +32,8 @@ function createWindow() {
       sandbox: true,
     },
   })
+  const ownerId = window.webContents.id
+  window.webContents.once('destroyed', () => chatRequests?.cancelOwner(ownerId))
 
   if (process.env.VITE_DEV_SERVER_URL) {
     void window.loadURL(process.env.VITE_DEV_SERVER_URL)
@@ -73,12 +78,23 @@ ipcMain.handle(IPC_OPEN_PDF, async () => {
 ipcMain.handle('novelty:settings:get', async () => settingsStore?.get() ?? null)
 ipcMain.handle('novelty:settings:save', async (_event, input) => {
   if (!settingsStore) throw new Error('Settings storage is not ready.')
+  chatRequests?.cancelAll()
   return settingsStore.save(input)
 })
 ipcMain.handle('novelty:settings:clear', async () => {
   if (!settingsStore) throw new Error('Settings storage is not ready.')
+  chatRequests?.cancelAll()
   await settingsStore.clear()
 })
+ipcMain.handle('novelty:chat:start', async (event, input) => {
+  if (!chatRequests) throw new Error('Chat processor is not ready.')
+  const owner = event.sender
+  const requestId = chatRequests.start(owner.id, input, (payload) => {
+    if (!owner.isDestroyed()) owner.send('novelty:chat:event', payload)
+  })
+  return { requestId }
+})
+ipcMain.handle('novelty:chat:cancel', async (event, requestId) => chatRequests?.cancel(event.sender.id, requestId))
 ipcMain.handle('novelty:contexts:list', async (_event, docId) => contextManager?.list(docId) ?? [])
 ipcMain.handle('novelty:contexts:create', async (_event, input) => {
   if (!contextManager) throw new Error('Context storage is not ready.')
@@ -93,6 +109,7 @@ app.whenReady().then(() => {
   database = new NoveltyDatabase(path.join(app.getPath('userData'), 'novelty.leveldb'))
   settingsStore = new ModelSettingsStore(database, safeStorage)
   contextManager = new ContextManager(database, new AiTextGenerator(settingsStore))
+  chatRequests = new ChatRequestRegistry(new ChatProcessor(settingsStore, contextManager))
   createWindow()
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()

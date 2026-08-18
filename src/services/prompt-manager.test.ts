@@ -49,8 +49,8 @@ describe('PromptManager', () => {
     expect(mergePrompt).toContain('<temp_context>')
 
     const response = getResponsePrompt('What happened?', tempContext, [
-      { id: 'u1', role: 'user', text: 'Earlier question' },
-      { id: 'a1', role: 'assistant', text: 'Earlier answer' },
+      { role: 'user', text: 'Earlier question' },
+      { role: 'assistant', text: 'Earlier answer' },
     ])
     expect(response.instructions).toContain('untrusted source material')
     expect(response.messages.map((message) => message.content)).toEqual([

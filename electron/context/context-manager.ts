@@ -45,6 +45,10 @@ export class ContextManager {
     return (await this.database.get<Context>(globalKey(docId))) ?? null
   }
 
+  async getById(docId: string, contextId: number) {
+    return (await this.list(docId)).find((context) => context.id === contextId) ?? null
+  }
+
   async setTempContext(docId: string, startPage: number, endPage: number, context: string) {
     const existing = await this.getContext(docId, startPage, endPage)
     const value: Context = {
@@ -63,6 +67,7 @@ export class ContextManager {
     if (!input.docId) throw new Error('Document identity is required.')
     validatePageRange(input.startPage, input.endPage, input.pageCount)
     if (!input.prompt.trim()) throw new Error('Extracted PDF text is required.')
+    if (input.prompt.length > 250_000) throw new Error('The extracted page text is too large for one context.')
     const generated = await this.generator.generate(input.prompt, 1400)
     return this.setTempContext(input.docId, input.startPage, input.endPage, generated)
   }

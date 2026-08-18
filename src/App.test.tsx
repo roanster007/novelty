@@ -30,6 +30,9 @@ function bridge(openPdf: NoveltyBridge['openPdf']): NoveltyBridge {
     listContexts: vi.fn().mockResolvedValue([]),
     createContext: vi.fn(),
     mergeContext: vi.fn(),
+    startChat: vi.fn(),
+    cancelChat: vi.fn(),
+    onChatEvent: vi.fn(() => () => undefined),
   }
 }
 
@@ -53,7 +56,7 @@ describe('App PDF lifecycle', () => {
     getDocument.mockImplementationOnce(() => loadingTask(error))
     window.novelty = bridge(
       vi.fn().mockResolvedValue({
-        status: 'selected', file: { name: 'broken.pdf', data: new Uint8Array([1]) },
+        status: 'selected', file: { name: 'broken.pdf', docId: 'broken', data: new Uint8Array([1]) },
       }),
     )
     render(<App />)
@@ -69,8 +72,8 @@ describe('App PDF lifecycle', () => {
     getDocument.mockReturnValueOnce(firstTask).mockReturnValueOnce(secondTask)
     const openPdf = vi
       .fn()
-      .mockResolvedValueOnce({ status: 'selected', file: { name: 'one.pdf', data: new Uint8Array([1]) } })
-      .mockResolvedValueOnce({ status: 'selected', file: { name: 'two.pdf', data: new Uint8Array([2]) } })
+      .mockResolvedValueOnce({ status: 'selected', file: { name: 'one.pdf', docId: 'one', data: new Uint8Array([1]) } })
+      .mockResolvedValueOnce({ status: 'selected', file: { name: 'two.pdf', docId: 'two', data: new Uint8Array([2]) } })
     window.novelty = bridge(openPdf)
     render(<App />)
 

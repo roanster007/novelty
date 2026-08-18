@@ -10,7 +10,7 @@ GlobalWorkerOptions.workerSrc = workerUrl
 type DocumentState =
   | { status: 'empty' }
   | { status: 'loading'; fileName: string }
-  | { status: 'ready'; fileName: string; document: PDFDocumentProxy }
+  | { status: 'ready'; fileName: string; docId: string; document: PDFDocumentProxy }
   | { status: 'error'; message: string }
 
 function documentErrorMessage(error: unknown) {
@@ -47,7 +47,7 @@ export function App() {
     void task.promise
       .then(async (document) => {
         if (!active) return
-        setDocumentState({ status: 'ready', fileName: selectedFile.name, document })
+        setDocumentState({ status: 'ready', fileName: selectedFile.name, docId: selectedFile.docId, document })
       })
       .catch((error: unknown) => {
         if (active) setDocumentState({ status: 'error', message: documentErrorMessage(error) })
@@ -88,6 +88,7 @@ export function App() {
   return (
     <PdfReader
       document={documentState.document}
+      docId={documentState.docId}
       fileName={documentState.fileName}
       pickerError={pickerError}
       onOpen={openPdf}

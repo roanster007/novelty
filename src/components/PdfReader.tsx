@@ -7,6 +7,7 @@ import { ZoomControls, clampZoom } from './ZoomControls'
 
 interface PdfReaderProps {
   document: PDFDocumentProxy
+  docId: string
   fileName: string
   pickerError: string | null
   onOpen(): void
@@ -23,7 +24,7 @@ export function shouldRenderPage(pageNumber: number, currentPage: number, buffer
   return Math.abs(pageNumber - currentPage) <= buffer
 }
 
-export function PdfReader({ document, fileName, pickerError, onOpen }: PdfReaderProps) {
+export function PdfReader({ document, docId, fileName, pickerError, onOpen }: PdfReaderProps) {
   const [zoom, setZoom] = useState(1)
   const [currentPage, setCurrentPage] = useState(1)
   const [renderError, setRenderError] = useState<string | null>(null)
@@ -84,7 +85,7 @@ export function PdfReader({ document, fileName, pickerError, onOpen }: PdfReader
         <ZoomControls zoom={zoom} onChange={(value) => setZoom(clampZoom(value))} />
       </section>
 
-      <ChatPanel />
+      <ChatPanel document={document} docId={docId} currentPage={currentPage} />
     </main>
   )
 }
