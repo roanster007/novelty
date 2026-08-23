@@ -11,6 +11,6 @@ export function createLanguageModel(settings: ModelSettingsWithSecret): Language
     case 'anthropic':
       return createAnthropic({ apiKey: settings.apiKey })('claude-haiku-4-5')
     case 'google':
-      return createGoogleGenerativeAI({ apiKey: settings.apiKey })('gemini-2.5-flash')
+      return createGoogleGenerativeAI({ apiKey: settings.apiKey })('gemini-3.6-flash')
   }
 }

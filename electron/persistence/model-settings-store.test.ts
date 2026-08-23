@@ -42,7 +42,7 @@ describe('ModelSettingsStore', () => {
   it('rejects unsupported provider/model pairs and blank keys', async () => {
     const store = new ModelSettingsStore(database, testCipher())
     await expect(
-      store.save({ provider: 'openai', modelId: 'gemini-2.5-flash', apiKey: 'key' }),
+      store.save({ provider: 'openai', modelId: 'gemini-3.6-flash', apiKey: 'key' }),
     ).rejects.toThrow('Unsupported model')
     await expect(store.save({ provider: 'openai', modelId: 'gpt-5-mini', apiKey: '  ' })).rejects.toThrow(
       'API key is required',
@@ -51,7 +51,7 @@ describe('ModelSettingsStore', () => {
 
   it('never falls back to plaintext when secure storage is unavailable', async () => {
     const store = new ModelSettingsStore(database, testCipher(false))
-    await expect(store.save({ provider: 'google', modelId: 'gemini-2.5-flash', apiKey: 'key' })).rejects.toThrow(
+    await expect(store.save({ provider: 'google', modelId: 'gemini-3.6-flash', apiKey: 'key' })).rejects.toThrow(
       'Secure credential storage is unavailable',
     )
     expect(await store.get()).toBeNull()

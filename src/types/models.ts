@@ -15,7 +15,7 @@ export const MODEL_OPTIONS = [
   },
   {
     provider: 'google',
-    modelId: 'gemini-2.5-flash',
+    modelId: 'gemini-3.6-flash',
     label: 'Gemini 2.5 Flash',
     providerLabel: 'Google',
     keyPlaceholder: 'AIza…',
